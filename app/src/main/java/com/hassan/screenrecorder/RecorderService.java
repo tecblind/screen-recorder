@@ -113,6 +113,61 @@ public final class RecorderService extends Service {
         } catch (Throwable ignored) { shakeListener = null; }   // a missing sensor must never break a recording
     }
 
+    // ---- emergency save (heat / low storage) ----
+    private volatile String emergencyReason;
+    private Object thermalListener;     // PowerManager.OnThermalStatusChangedListener, kept as Object for API 29 safety
+    private volatile int thermalStatus;
+    private Runnable storagePoll;
+
+    private void startEmergencyWatch() {
+        stopEmergencyWatch();
+        emergencyReason = null;
+        thermalStatus = 0;
+        if (!Prefs.emergencySave(this)) return;
+        try {
+            if (Build.VERSION.SDK_INT >= 29) {
+                android.os.PowerManager pm = (android.os.PowerManager) getSystemService(Context.POWER_SERVICE);
+                android.os.PowerManager.OnThermalStatusChangedListener l = st -> { thermalStatus = st; workerHandler.post(this::checkEmergency); };
+                pm.addThermalStatusListener(command -> workerHandler.post(command), l);
+                thermalListener = l;
+                thermalStatus = pm.getCurrentThermalStatus();
+            }
+        } catch (Throwable ignored) { thermalListener = null; }
+        storagePoll = new Runnable() {
+            @Override public void run() {
+                if (!running) return;
+                checkEmergency();
+                if (running) workerHandler.postDelayed(this, 5000);
+            }
+        };
+        workerHandler.postDelayed(storagePoll, 5000);
+    }
+
+    private void stopEmergencyWatch() {
+        Runnable r = storagePoll; storagePoll = null;
+        if (r != null && workerHandler != null) workerHandler.removeCallbacks(r);
+        Object l = thermalListener; thermalListener = null;
+        if (l != null && Build.VERSION.SDK_INT >= 29) {
+            try { ((android.os.PowerManager) getSystemService(Context.POWER_SERVICE))
+                    .removeThermalStatusListener((android.os.PowerManager.OnThermalStatusChangedListener) l); } catch (Throwable ignored) { }
+        }
+    }
+
+    private long freeBytes() {
+        try { return new android.os.StatFs(android.os.Environment.getExternalStorageDirectory().getPath()).getAvailableBytes(); }
+        catch (Throwable t) { return -1; }
+    }
+
+    /** Runs on the worker. The save itself is the ordinary guarded stop, so the file is finalized the usual way. */
+    private void checkEmergency() {
+        if (!running || emergencyReason != null) return;
+        String why = EmergencyPolicy.reason(thermalStatus, freeBytes());
+        if (why == null) return;
+        emergencyReason = why;
+        announceCount(why);
+        stopRecording();
+    }
+
     private android.content.BroadcastReceiver screenOffReceiver;
 
     /** Optional: the same guarded stop as shake/notification when the screen turns off. Serialized on the worker, so it
@@ -152,6 +207,7 @@ public final class RecorderService extends Service {
     @Override public void onDestroy() {
         stopShakeWatch();
         stopScreenOffWatch();
+        stopEmergencyWatch();
         if (worker != null) worker.quitSafely();
         super.onDestroy();
     }
@@ -398,6 +454,7 @@ public final class RecorderService extends Service {
         sessionActive = true;
         startShakeWatch();
         startScreenOffWatch();
+        startEmergencyWatch();
         OpLog.add(this, OpLog.REC_BEGIN, true, "");
         if (Prefs.floatingControls(this)) {
             controls = new FloatingControls(this);
@@ -526,6 +583,7 @@ public final class RecorderService extends Service {
         running = false;
         stopShakeWatch();
         stopScreenOffWatch();
+        stopEmergencyWatch();
         notify(STATE_SAVING, "جارٍ حفظ التسجيل…"); // instant feedback; finalize continues in background
         if (controls != null) {
             final FloatingControls c = controls;
@@ -586,6 +644,7 @@ public final class RecorderService extends Service {
             finalMessage = "تم حفظ التسجيل";
             String facts = SaveSummary.text(reportDurationMs, savedSizeBytes());
             if (!facts.isEmpty()) finalMessage = finalMessage + ". " + facts;
+            if (emergencyReason != null) finalMessage = finalMessage + ". " + emergencyReason;
         }
         OpLog.add(this, OpLog.REC_END, STATE_STOPPED.equals(finalState), endWhy);
         // Finalization is complete before any UI callback can observe this outcome.

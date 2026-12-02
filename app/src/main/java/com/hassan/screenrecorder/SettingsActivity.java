@@ -174,6 +174,9 @@ public final class SettingsActivity extends Activity implements RecorderService.
         root.addView(Ui.checkbox(this, "تقوية صوت الميكروفون مع حماية القمم", Prefs.micBoost(this),
                 (cb,on) -> Prefs.setMicBoost(this,on)));
         root.addView(Ui.label(this, "اختياري ومغلق افتراضيًا. يضاعف صوت الميكروفون قبل المزج ويحد القمم العالية، ولا يرفع مسار صوت النظام. قد يرفع ضوضاء الغرفة ويغير صوت القمم. يطبق من التسجيل القادم. 100 بالمئة في مستوى الصوت تعني المستوى الأصلي، وليست الحد الأقصى.", 16));
+        root.addView(Ui.checkbox(this, "حفظ فوري عند ارتفاع الحرارة أو قلة المساحة", Prefs.emergencySave(this),
+                (cb,on) -> Prefs.setEmergencySave(this,on)));
+        root.addView(Ui.label(this, "مفعّل افتراضيًا. إذا أبلغ الهاتف عن حرارة مرتفعة جدًا، أو بقي أقل من 100 ميغابايت، يتوقف التسجيل ويُحفظ فورًا مع إعلان السبب.", 16));
         root.addView(Ui.checkbox(this, "جودة صوت أعلى (128 كيلوبت بدل 96)", Prefs.audioKbps(this) == 128,
                 (cb, on) -> Prefs.setAudioKbps(this, on ? 128 : 96)));
         root.addView(Ui.label(this, "خيارات التسجيل", 20));

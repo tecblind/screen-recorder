@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 android {
     namespace 'com.hassan.screenrecorder'
     compileSdk 34
-    defaultConfig { applicationId "com.hassan.screenrecorder"; minSdk 29; targetSdk 34; versionCode 38; versionName "0.5.4" }
+    defaultConfig { applicationId "com.hassan.screenrecorder"; minSdk 29; targetSdk 34; versionCode 39; versionName "0.5.5" }
     compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
 }
 dependencies {

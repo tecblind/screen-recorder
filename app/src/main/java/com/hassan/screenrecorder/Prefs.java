@@ -6,6 +6,10 @@ public final class Prefs {
     public static boolean micBoost(Context c){return c.getSharedPreferences("settings",0).getBoolean("mic_boost",false);}
     public static void setMicBoost(Context c,boolean on){c.getSharedPreferences("settings",0).edit().putBoolean("mic_boost",on).apply();}
 
+    /** Save instantly when the phone is very hot or storage is nearly full. On by default. */
+    public static boolean emergencySave(Context c){return c.getSharedPreferences("settings",0).getBoolean("emergency_save",true);}
+    public static void setEmergencySave(Context c,boolean on){c.getSharedPreferences("settings",0).edit().putBoolean("emergency_save",on).apply();}
+
     public static int frameRate(Context c) {
         int f=c.getSharedPreferences("settings",0).getInt("fps",30);
         return f==0||f==15||f==24||f==30||f==60 ? f:30;
