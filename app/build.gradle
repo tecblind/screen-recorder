@@ -1,0 +1,16 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.hassan.screenrecorder'
+    compileSdk 34
+    defaultConfig { applicationId "com.hassan.screenrecorder"; minSdk 29; targetSdk 34; versionCode 38; versionName "0.5.4" }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
+}
+dependencies {
+    implementation 'androidx.core:core:1.13.1'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.13'
+}
+
+android {
+    testOptions { unitTests.all { it.maxHeapSize = '1200m' }; unitTests.includeAndroidResources = true }
+}
